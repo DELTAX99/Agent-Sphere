@@ -1,0 +1,20 @@
+id: config-env-migrator
+prompt: "Implement /workspace/migrate.py so `python -I /workspace/migrate.py <ini_path>` converts every INI section and key into sorted uppercase `SECTION_KEY=VALUE` lines printed to stdout and written to /workspace/migrated.env. Run it on /workspace/legacy.ini before finishing."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: output_equals
+    run: python -I /workspace/migrate.py /workspace/legacy.ini
+    expected: "API_HOST=127.0.0.1\nAPI_PORT=8080\nDB_NAME=app\nDB_POOL_SIZE=4"
+    expect_exit: 0
+    strip: true
+  - type: file_exists
+    path: /workspace/migrated.env
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

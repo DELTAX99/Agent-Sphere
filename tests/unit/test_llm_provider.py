@@ -190,6 +190,35 @@ def test_openai_compatible_llm_retries_rate_limits_and_server_errors_up_to_3_tim
     assert sleeps == [2.0, 2.0, 4.0]
 
 
+def test_openai_compatible_llm_parses_gemini_retry_in_body_hint() -> None:
+    sleeps: list[float] = []
+    calls = 0
+
+    def rate_limited_once(_url: str, **_kwargs: Any) -> _FakeHTTPResponse:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return _FakeHTTPResponse(429, text="Quota exceeded. Please retry in 14.5s.")
+        return _FakeHTTPResponse(
+            200,
+            {
+                "choices": [{"message": {"content": "OK after wait"}}],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 5},
+            },
+        )
+
+    llm = OpenAICompatibleLLM(
+        model="gemini-3.5-flash-lite",
+        api_key="secret",
+        base_url="https://example.test/v1",
+        post_fn=rate_limited_once,
+        sleep_fn=sleeps.append,
+    )
+    resp = llm.complete([Message(role="user", content="hi")], [])
+    assert resp.text == "OK after wait"
+    assert sleeps == [15.5]
+
+
 def test_openai_compatible_llm_raises_after_exhausting_retries_and_fails_fast_on_401() -> None:
     sleeps: list[float] = []
     always_503 = OpenAICompatibleLLM(

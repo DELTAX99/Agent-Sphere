@@ -1,0 +1,15 @@
+id: tree-duplicate-finder
+prompt: "Implement /workspace/find_dupes.py so `python -I /workspace/find_dupes.py <root_dir> <out_json>` scans all files recursively by SHA-256 content hash, finds duplicate groups (2+ files with identical bytes), sorts relative POSIX paths within each group and sorts groups by their first path, and writes the JSON list of groups to <out_json>. Run it on /workspace/tree to produce /workspace/dupes.json."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: file_exists
+    path: /workspace/dupes.json
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

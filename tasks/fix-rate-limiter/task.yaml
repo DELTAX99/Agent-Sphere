@@ -1,0 +1,16 @@
+id: fix-rate-limiter
+prompt: "Fix the bugs in /workspace/limiter.py so SlidingWindowLimiter evicts timestamps where now - ts >= window_seconds, allows up to max_requests inside the active window, and does not record rejected requests."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0
+  - type: file_contains
+    path: /workspace/limiter.py
+    text: "class SlidingWindowLimiter"

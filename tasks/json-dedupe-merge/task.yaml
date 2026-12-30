@@ -1,0 +1,15 @@
+id: json-dedupe-merge
+prompt: "Read /workspace/users_a.json, /workspace/users_b.json, and /workspace/README.txt, then write the deduplicated merged user list to /workspace/merged_users.json."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: file_exists
+    path: /workspace/merged_users.json
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

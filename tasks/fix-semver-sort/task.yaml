@@ -1,0 +1,16 @@
+id: fix-semver-sort
+prompt: "Fix /workspace/semver.py so sort_versions sorts Semantic Versioning 2.0.0 strings in ascending order (numeric major.minor.patch, pre-release before release, and numeric comparison for numeric pre-release identifiers)."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0
+  - type: file_contains
+    path: /workspace/semver.py
+    text: "def sort_versions"

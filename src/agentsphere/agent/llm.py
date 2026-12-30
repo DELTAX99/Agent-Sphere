@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from collections.abc import Callable, Sequence
@@ -27,7 +28,8 @@ PROVIDER_BASE_URLS: dict[str, str] = {
 _RETRYABLE_STATUS_CODES = frozenset({429, 500, 502, 503, 504})
 _DEFAULT_MAX_RETRIES = 3
 _DEFAULT_BACKOFF_BASE_S = 1.0
-_DEFAULT_MAX_BACKOFF_S = 30.0
+_DEFAULT_MAX_BACKOFF_S = 65.0
+_RETRY_IN_BODY_PATTERN = re.compile(r"(?i)retry(?:\s+again)?\s+in\s+(\d+(?:\.\d+)?)\s*s")
 
 
 class LLMError(RuntimeError):
@@ -326,17 +328,22 @@ def _parse_tool_calls(raw_tool_calls: Any) -> list[ToolCall]:
     return parsed
 
 
-def _parse_retry_after(headers: Any) -> float | None:
-    if not hasattr(headers, "get"):
-        return None
-    val = headers.get("Retry-After") or headers.get("retry-after")
-    if val is None:
-        return None
-    try:
-        delay = float(val)
-    except (TypeError, ValueError):
-        return None
-    return max(0.0, min(delay, _DEFAULT_MAX_BACKOFF_S))
+def _parse_retry_after(headers: Any, body_text: str = "") -> float | None:
+    if hasattr(headers, "get"):
+        val = headers.get("Retry-After") or headers.get("retry-after")
+        if val is not None:
+            try:
+                return max(0.0, min(float(val), _DEFAULT_MAX_BACKOFF_S))
+            except (TypeError, ValueError):
+                pass
+    if body_text:
+        match = _RETRY_IN_BODY_PATTERN.search(body_text)
+        if match:
+            try:
+                return max(0.0, min(float(match.group(1)) + 1.0, _DEFAULT_MAX_BACKOFF_S))
+            except ValueError:
+                pass
+    return None
 
 
 class OpenAICompatibleLLM:
@@ -423,7 +430,7 @@ class OpenAICompatibleLLM:
                 snippet = self._scrub_secret(resp.text[:300])
                 last_error = f"HTTP {resp.status_code} from LLM provider: {snippet}"
                 if attempt < self._max_retries:
-                    retry_after = _parse_retry_after(resp.headers)
+                    retry_after = _parse_retry_after(resp.headers, resp.text)
                     delay = (
                         retry_after
                         if retry_after is not None

@@ -1,0 +1,15 @@
+id: jsonl-session-stats
+prompt: "Read /workspace/events.jsonl and /workspace/README.txt, compute per-user session statistics, and write them to /workspace/stats.json."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: file_exists
+    path: /workspace/stats.json
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

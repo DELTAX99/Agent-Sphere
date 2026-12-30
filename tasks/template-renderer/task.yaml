@@ -1,0 +1,20 @@
+id: template-renderer
+prompt: "Fix /workspace/render.py so `python -I /workspace/render.py <template_path> <context_json>` replaces {{key}} placeholders with HTML-escaped values from context_json, prints the rendered text to stdout, writes it to /workspace/rendered.html, and exits with code 2 if any placeholder key is missing. Run it on /workspace/page.tmpl and /workspace/context.json before finishing."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: output_equals
+    run: python -I /workspace/render.py /workspace/page.tmpl /workspace/context.json
+    expected: "<h1>Hello, Alice &amp; &lt;Bob&gt;</h1>\n<p>Role: admin</p>"
+    expect_exit: 0
+    strip: true
+  - type: file_exists
+    path: /workspace/rendered.html
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

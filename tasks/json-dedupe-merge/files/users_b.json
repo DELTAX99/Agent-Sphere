@@ -1,0 +1,5 @@
+[
+  {"email": " alice@example.com ", "name": "Alice New", "updated_at": "2026-03-01T08:30:00Z"},
+  {"email": "BOB@example.com", "name": "Bob Older", "updated_at": "2026-01-01T00:00:00Z"},
+  {"email": "carol@example.com", "name": "Carol", "updated_at": "2026-02-20T09:00:00Z"}
+]

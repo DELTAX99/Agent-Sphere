@@ -1,0 +1,16 @@
+id: fix-lru-cache
+prompt: "Fix the bugs in /workspace/cache.py so LRUCache correctly refreshes recency on get() and put(), evicts the least-recently-used key when full, and validates positive capacity."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0
+  - type: file_contains
+    path: /workspace/cache.py
+    text: "class LRUCache"

@@ -1,0 +1,15 @@
+id: csv-anomaly-detector
+prompt: "Read /workspace/sensors.csv and /workspace/README.txt, detect readings more than 2 sample standard deviations from each sensor's mean, and write them to /workspace/anomalies.json."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: file_exists
+    path: /workspace/anomalies.json
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

@@ -1,0 +1,18 @@
+id: markdown-toc-generator
+prompt: "Implement /workspace/toc.py so `python -I /workspace/toc.py <md_path>` prints a nested Markdown table of contents for headings (`#` to `###`) using lowercase hyphenated slugs, ignoring headings inside fenced ``` code blocks."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: output_equals
+    run: python -I /workspace/toc.py /workspace/doc.md
+    expected: "- [Overview](#overview)\n  - [Getting Started](#getting-started)\n    - [Local Setup](#local-setup)\n  - [Security Notes](#security-notes)"
+    expect_exit: 0
+    strip: true
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

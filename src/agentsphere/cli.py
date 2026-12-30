@@ -194,12 +194,20 @@ def compare_cmd(
     config_a: Annotated[str, typer.Argument(help="First config name or YAML path.")],
     config_b: Annotated[str, typer.Argument(help="Second config name or YAML path.")],
     task: Annotated[
-        str | None,
-        typer.Option("--task", "-t", help="Optional task ID/path to execute before comparing."),
+        list[str] | None,
+        typer.Option(
+            "--task",
+            "-t",
+            help="Task ID/path to execute before comparing (repeat for multiple tasks).",
+        ),
     ] = None,
+    all_tasks: Annotated[
+        bool,
+        typer.Option("--all-tasks", help="Run all tasks under tasks/ before comparing."),
+    ] = False,
     trials: Annotated[
         int,
-        typer.Option("--trials", "-n", min=1, help="Trials per config when --task is given."),
+        typer.Option("--trials", "-n", min=1, help="Trials per task/config when executing."),
     ] = 5,
     concurrency: Annotated[
         int | None,
@@ -218,31 +226,46 @@ def compare_cmd(
     name_a, cfg_a = _resolve_config_name(config_a, settings)
     name_b, cfg_b = _resolve_config_name(config_b, settings)
 
-    store = ResultsStore(settings.database_url)
-    try:
-        task_filter: str | None = None
-        if task is not None:
-            if cfg_a is None or cfg_b is None:
-                missing = config_a if cfg_a is None else config_b
-                typer.echo(f"Error: Config file {missing!r} not found for execution.", err=True)
-                raise typer.Exit(code=1)
+    task_dirs: list[Path] = []
+    if all_tasks:
+        task_dirs = sorted(p.parent for p in settings.tasks_dir.glob("*/task.yaml") if p.is_file())
+        if not task_dirs:
+            typer.echo(f"Error: No tasks found under {settings.tasks_dir}.", err=True)
+            raise typer.Exit(code=1)
+    elif task:
+        for ref in task:
             try:
-                task_dir = resolve_task_dir(task, settings.tasks_dir)
+                task_dirs.append(resolve_task_dir(ref, settings.tasks_dir))
             except FileNotFoundError as exc:
                 typer.echo(f"Error: {exc}", err=True)
                 raise typer.Exit(code=1) from exc
 
-            task_filter = task_dir.name
+    store = ResultsStore(settings.database_url)
+    try:
+        selected_task_ids: set[str] | None = None
+        if task_dirs:
+            if cfg_a is None or cfg_b is None:
+                missing = config_a if cfg_a is None else config_b
+                typer.echo(f"Error: Config file {missing!r} not found for execution.", err=True)
+                raise typer.Exit(code=1)
+
+            selected_task_ids = {d.name for d in task_dirs}
             pool = _make_pool(store=store, settings=settings, concurrency=concurrency)
             try:
-                ids_a = pool.submit_trials(task_dir=task_dir, config=cfg_a, trials=trials)
-                ids_b = pool.submit_trials(task_dir=task_dir, config=cfg_b, trials=trials)
-                pool.wait(ids_a + ids_b)
+                submitted: list[str] = []
+                for tdir in task_dirs:
+                    submitted.extend(pool.submit_trials(task_dir=tdir, config=cfg_a, trials=trials))
+                    submitted.extend(pool.submit_trials(task_dir=tdir, config=cfg_b, trials=trials))
+                pool.wait(submitted)
             finally:
                 pool.shutdown(wait=True)
 
-        runs_a = store.list_runs(config_name=name_a, task_id=task_filter)
-        runs_b = store.list_runs(config_name=name_b, task_id=task_filter)
+        runs_a = store.list_runs(config_name=name_a)
+        runs_b = store.list_runs(config_name=name_b)
+        if selected_task_ids is not None:
+            runs_a = [r for r in runs_a if r.task_id in selected_task_ids]
+            runs_b = [r for r in runs_b if r.task_id in selected_task_ids]
+
         report = render_comparison_markdown(name_a, runs_a, name_b, runs_b)
         if out is not None:
             out.parent.mkdir(parents=True, exist_ok=True)
