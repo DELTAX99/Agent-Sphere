@@ -43,6 +43,7 @@ select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
 python_version = "3.12"
 strict = true
 mypy_path = "src"
+namespace_packages = false
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]

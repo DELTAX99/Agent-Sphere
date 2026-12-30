@@ -103,7 +103,7 @@ No benchmark results yet. They will be added after the first full run, with tria
 ## Roadmap
 
 - [x] M0: Project setup and CI
-- [ ] M1: Sandbox and security tests
+- [x] M1: Sandbox and security tests
 - [ ] M2: MCP tools
 - [ ] M3: Agent runner
 - [ ] M4: Telemetry and storage
