@@ -48,7 +48,7 @@ namespace_packages = false
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["docker", "docker.*"]
+module = ["docker", "docker.*", "opentelemetry", "opentelemetry.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

@@ -1,0 +1,15 @@
+id: csv-revenue-summary
+prompt: "Read /workspace/sales.csv and /workspace/README.txt, then write the aggregated revenue report to /workspace/summary.json."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: file_exists
+    path: /workspace/summary.json
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

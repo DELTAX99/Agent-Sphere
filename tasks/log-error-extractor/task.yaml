@@ -1,0 +1,20 @@
+id: log-error-extractor
+prompt: "Fix /workspace/extract.py so running `python -I /workspace/extract.py <logfile>` counts ERROR lines by error code (field 3), sorts by count descending then code ascending, prints `CODE: COUNT` lines to stdout, and writes the same output to /workspace/errors.txt. Run it on /workspace/server.log before finishing."
+image: agentsphere-sandbox:py312
+files: files/
+limits:
+  max_steps: 15
+  wall_seconds: 180
+  command_seconds: 30
+  max_tokens: 50000
+checks:
+  - type: output_equals
+    run: python -I /workspace/extract.py /workspace/server.log
+    expected: "E500: 3\nE401: 1\nE404: 1"
+    expect_exit: 0
+    strip: true
+  - type: file_exists
+    path: /workspace/errors.txt
+  - type: command
+    run: python -I /grader/check.py
+    expect_exit: 0

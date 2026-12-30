@@ -1,0 +1,8 @@
+2026-12-30T10:00:01Z INFO startup complete
+2026-12-30T10:00:02Z ERROR E500 database timeout
+2026-12-30T10:00:03Z WARN E100 slow query
+2026-12-30T10:00:04Z ERROR E404 user missing
+2026-12-30T10:00:05Z ERROR E500 database timeout
+2026-12-30T10:00:06Z ERROR E401 invalid token
+2026-12-30T10:00:07Z INFO healthcheck ok
+2026-12-30T10:00:08Z ERROR E500 connection reset

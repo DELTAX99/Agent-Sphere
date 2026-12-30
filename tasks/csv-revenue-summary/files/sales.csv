@@ -1,0 +1,8 @@
+order_id,region,status,amount
+101,north,completed,120.50
+102,south,canceled,999.00
+103, north ,COMPLETED,79.50
+104,south,completed,45.25
+105,east,refunded,50.00
+106,east,completed,300.00
+107,south,completed,54.75
