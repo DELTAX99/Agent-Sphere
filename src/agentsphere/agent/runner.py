@@ -74,6 +74,8 @@ class RunnerSandbox(Protocol):
 
 
 EventCallback = Callable[[Event], None]
+RunStartCallback = Callable[[Run], None]
+RunFinishCallback = Callable[[Run, list[CheckResult]], None]
 GraderCallback = Callable[[TaskSpec, bytes, Path | None, str], tuple[bool, list[CheckResult]]]
 SandboxFactory = Callable[[TaskSpec, str], RunnerSandbox]
 
@@ -119,12 +121,16 @@ class AgentRunner:
         *,
         docker_runtime: str | None = None,
         sandbox_factory: SandboxFactory | None = None,
+        on_run_start: RunStartCallback | None = None,
         on_event: EventCallback | None = None,
+        on_run_finish: RunFinishCallback | None = None,
         grader: GraderCallback | None = None,
     ) -> None:
         self._docker_runtime = docker_runtime
         self._sandbox_factory = sandbox_factory or self._default_sandbox_factory
+        self._on_run_start = on_run_start
         self._on_event = on_event
+        self._on_run_finish = on_run_finish
         self._grader = grader
 
     def _default_sandbox_factory(self, task: TaskSpec, run_id: str) -> Sandbox:
@@ -208,6 +214,9 @@ class AgentRunner:
             if self._on_event is not None:
                 self._on_event(event)
 
+        if self._on_run_start is not None:
+            self._on_run_start(run_record)
+
         _emit(
             EventType.RUN_STARTED,
             payload={
@@ -237,12 +246,14 @@ class AgentRunner:
             except (SandboxError, DockerException, OSError) as exc:
                 run_record.status = RunStatus.INFRA_ERROR
                 run_record.passed = None
+                run_record.ended_at = datetime.now(UTC)
                 _emit(
                     EventType.RUN_FINISHED,
                     payload={"status": run_record.status.value},
                     error=f"Sandbox setup failed: {exc}",
                 )
-                run_record.ended_at = datetime.now(UTC)
+                if self._on_run_finish is not None:
+                    self._on_run_finish(run_record, check_results)
                 return RunOutcome(run=run_record, events=events)
 
             mcp = create_tool_server(
@@ -285,12 +296,14 @@ class AgentRunner:
                 except (SandboxError, DockerException, OSError) as exc:
                     run_record.status = RunStatus.INFRA_ERROR
                     run_record.passed = None
+                    run_record.ended_at = datetime.now(UTC)
                     _emit(
                         EventType.RUN_FINISHED,
                         payload={"status": run_record.status.value},
                         error=f"Workspace export failed: {exc}",
                     )
-                    run_record.ended_at = datetime.now(UTC)
+                    if self._on_run_finish is not None:
+                        self._on_run_finish(run_record, check_results)
                     return RunOutcome(
                         run=run_record,
                         final_answer=final_answer,
@@ -325,12 +338,14 @@ class AgentRunner:
                 except (SandboxError, DockerException, OSError) as exc:
                     run_record.status = RunStatus.INFRA_ERROR
                     run_record.passed = None
+                    run_record.ended_at = datetime.now(UTC)
                     _emit(
                         EventType.RUN_FINISHED,
                         payload={"status": run_record.status.value},
                         error=f"Grader failed: {exc}",
                     )
-                    run_record.ended_at = datetime.now(UTC)
+                    if self._on_run_finish is not None:
+                        self._on_run_finish(run_record, check_results)
                     return RunOutcome(
                         run=run_record,
                         final_answer=final_answer,
@@ -355,6 +370,8 @@ class AgentRunner:
                 "cost_usd": run_record.cost_usd,
             },
         )
+        if self._on_run_finish is not None:
+            self._on_run_finish(run_record, check_results)
         return RunOutcome(
             run=run_record,
             final_answer=final_answer,
