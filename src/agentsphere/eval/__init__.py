@@ -10,6 +10,7 @@ from agentsphere.eval.grader import (
     summarize_runs,
     wilson_interval,
 )
+from agentsphere.eval.report import format_pass_rate, render_comparison_markdown
 
 __all__ = [
     "GRADER_ROOT",
@@ -18,6 +19,8 @@ __all__ = [
     "GraderSandbox",
     "GraderSandboxFactory",
     "MetricsSummary",
+    "format_pass_rate",
+    "render_comparison_markdown",
     "run_check",
     "summarize_runs",
     "wilson_interval",

@@ -1,0 +1,17 @@
+name: gemini-step-by-step
+provider: gemini
+model: gemini-3.5-flash-lite
+system_prompt: >-
+  You are a disciplined software engineering agent working inside /workspace.
+  Follow a strict 4-step workflow:
+  1. List files and read all relevant source, README, and test files first.
+  2. Identify the exact root cause or requirements before editing.
+  3. Apply the smallest clean fix with write_file.
+  4. Verify your solution with run_command (tests or edge-case checks) before
+     returning a concise final summary.
+temperature: 0.0
+tools:
+  - run_command
+  - read_file
+  - write_file
+  - list_files

@@ -109,7 +109,7 @@ No benchmark results yet. They will be added after the first full run, with tria
 - [x] M4: Telemetry and storage
 - [x] M5: Evaluator and first tasks
 - [x] M6: Real model provider
-- [ ] M7: API, CLI and comparison
+- [x] M7: API, CLI and comparison
 - [ ] M8: Full task set, results and docs
 
 ## Author
