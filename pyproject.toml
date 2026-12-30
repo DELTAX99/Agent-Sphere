@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentsphere"
+version = "0.1.0"
+description = "A sandboxed evaluation platform for LLM agents."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "docker==7.2.0",
+    "fastapi==0.170.4",
+    "fastmcp==4.2.11",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "pyyaml==6.0.5",
+    "sqlalchemy==2.1.10",
+    "typer==0.31.1",
+    "uvicorn==0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy==2.5.0",
+    "pytest==9.2.0",
+    "ruff==0.17.8",
+    "types-PyYAML==6.0.12.20261229",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentsphere"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["docker", "docker.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
