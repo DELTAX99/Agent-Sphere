@@ -105,7 +105,7 @@ No benchmark results yet. They will be added after the first full run, with tria
 - [x] M0: Project setup and CI
 - [x] M1: Sandbox and security tests
 - [x] M2: MCP tools
-- [ ] M3: Agent runner
+- [x] M3: Agent runner
 - [ ] M4: Telemetry and storage
 - [ ] M5: Evaluator and first tasks
 - [ ] M6: Real model provider

@@ -11,6 +11,7 @@ from agentsphere.sandbox.manager import (
     SandboxError,
     build_container_kwargs,
     cleanup_orphans,
+    pack_directory_to_tar,
     read_bounded_frames,
 )
 
@@ -25,5 +26,6 @@ __all__ = [
     "SandboxError",
     "build_container_kwargs",
     "cleanup_orphans",
+    "pack_directory_to_tar",
     "read_bounded_frames",
 ]

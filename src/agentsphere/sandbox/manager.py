@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import contextlib
+import io
+import os
+import tarfile
 import threading
 import time
 import uuid
+from pathlib import Path
 from types import TracebackType
 from typing import Any
 
@@ -82,6 +86,20 @@ _EXPORT_WORKSPACE_SCRIPT = "\n".join(
         "            tar.add(full, arcname=os.path.relpath(full, root), recursive=False)",
     ]
 )
+
+_LOAD_TAR_SCRIPT = "\n".join(
+    [
+        "import io, sys, tarfile",
+        "dest = sys.argv[1]",
+        "data = sys.stdin.buffer.read()",
+        "if not data:",
+        "    sys.exit(0)",
+        "with tarfile.open(fileobj=io.BytesIO(data), mode='r:*') as tar:",
+        "    tar.extractall(path=dest, filter='data')",
+    ]
+)
+
+_ALLOWED_TAR_DESTS = frozenset({WORKSPACE_ROOT, "/grader"})
 
 
 class SandboxError(RuntimeError):
@@ -356,6 +374,37 @@ class Sandbox:
             raise SandboxError(msg)
         return stdout_bytes
 
+    def load_tar(
+        self,
+        tar_bytes: bytes,
+        *,
+        dest: str = WORKSPACE_ROOT,
+        timeout_s: int = 30,
+    ) -> None:
+        """Extract an in-memory tar archive into /workspace or /grader via stdin."""
+        if dest not in _ALLOWED_TAR_DESTS:
+            allowed = ", ".join(sorted(_ALLOWED_TAR_DESTS))
+            msg = f"Destination {dest!r} not allowed; expected one of: {allowed}"
+            raise ValueError(msg)
+        if len(tar_bytes) > MAX_ARCHIVE_BYTES:
+            msg = f"Tar archive exceeds maximum size ({MAX_ARCHIVE_BYTES} bytes)"
+            raise SandboxError(msg)
+        if not tar_bytes:
+            return
+
+        res = self.exec(
+            ["python3", "-I", "-c", _LOAD_TAR_SCRIPT, dest],
+            timeout_s=timeout_s,
+            stdin=tar_bytes,
+        )
+        if res.timed_out:
+            msg = f"Timed out loading tar archive into {dest}"
+            raise SandboxError(msg)
+        if res.exit_code != 0:
+            detail = res.stderr.strip() or f"exit code {res.exit_code}"
+            msg = f"Failed to load tar archive into {dest}: {detail}"
+            raise SandboxError(msg)
+
     def destroy(self) -> None:
         """Force-remove the sandbox container. Safe to call more than once."""
         container = self._container
@@ -470,6 +519,32 @@ class Sandbox:
             if time.perf_counter() >= deadline:
                 return int(info.get("ExitCode") if info.get("ExitCode") is not None else 1)
             time.sleep(0.02)
+
+
+def pack_directory_to_tar(directory: Path) -> bytes:
+    """Pack a host directory into an in-memory tar archive using normalized POSIX paths."""
+    root = directory.resolve()
+    if not root.is_dir():
+        msg = f"Directory does not exist: {directory}"
+        raise FileNotFoundError(msg)
+
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w") as tar:
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames.sort()
+            filenames.sort()
+            current = Path(dirpath)
+            for name in filenames:
+                file_path = current / name
+                if file_path.is_symlink():
+                    continue
+                arcname = file_path.relative_to(root).as_posix()
+                data = file_path.read_bytes()
+                info = tarfile.TarInfo(name=arcname)
+                info.size = len(data)
+                info.mode = 0o644
+                tar.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
 
 
 def cleanup_orphans(
