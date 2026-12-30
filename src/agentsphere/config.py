@@ -30,8 +30,10 @@ class Settings(BaseSettings):
     worker_concurrency: int = Field(default=2, ge=1, le=32)
     docker_runtime: str | None = None
     default_sandbox_image: str = "agentsphere-sandbox:py312"
-    llm_provider: str = "anthropic"
+    llm_provider: str = "gemini"
     llm_api_key: SecretStr | None = None
+    llm_base_url: str | None = None
+    prices_path: Path = Path("configs/prices.yaml")
     otel_exporter_endpoint: str | None = None
     tasks_dir: Path = Path("tasks")
     configs_dir: Path = Path("configs")

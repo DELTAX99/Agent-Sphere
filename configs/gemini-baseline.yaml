@@ -1,0 +1,14 @@
+name: gemini-baseline
+provider: gemini
+model: gemini-3.5-flash-lite
+system_prompt: >-
+  You are an autonomous software engineering agent working inside /workspace.
+  Inspect the files in /workspace, make the necessary edits with your tools,
+  verify your solution with run_command, and provide a concise final summary
+  once the task is complete.
+temperature: 0.0
+tools:
+  - run_command
+  - read_file
+  - write_file
+  - list_files

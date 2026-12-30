@@ -1,15 +1,21 @@
 """LLM client interfaces, scripted test client, and agent execution loop."""
 
 from agentsphere.agent.llm import (
+    PROVIDER_BASE_URLS,
     LLMClient,
     LLMError,
     LLMResponse,
     Message,
+    ModelPrice,
+    OpenAICompatibleLLM,
+    PriceTable,
     RetryableLLMError,
     ScriptedLLM,
     TokenUsage,
     ToolCall,
     ToolDefinition,
+    create_llm_client,
+    resolve_base_url,
 )
 from agentsphere.agent.runner import (
     AgentRunner,
@@ -21,6 +27,7 @@ from agentsphere.agent.runner import (
 )
 
 __all__ = [
+    "PROVIDER_BASE_URLS",
     "AgentRunner",
     "EventCallback",
     "GraderCallback",
@@ -28,6 +35,9 @@ __all__ = [
     "LLMError",
     "LLMResponse",
     "Message",
+    "ModelPrice",
+    "OpenAICompatibleLLM",
+    "PriceTable",
     "RetryableLLMError",
     "RunOutcome",
     "RunnerSandbox",
@@ -36,4 +46,6 @@ __all__ = [
     "TokenUsage",
     "ToolCall",
     "ToolDefinition",
+    "create_llm_client",
+    "resolve_base_url",
 ]
